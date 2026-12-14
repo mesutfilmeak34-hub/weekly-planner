@@ -1,0 +1,45 @@
+# Weekly Planner
+
+Ein Wochenplaner fürs Tablet und Handy, aufgebaut wie ein gedrucktes Buch mit Spiralbindung. Du kannst tippen oder mit dem Stift schreiben. Alles wird automatisch gespeichert.
+
+![Wochenseite](bilder/wochenseite.jpg)
+
+## Öffnen oder herunterladen
+
+**Im Browser (jedes Tablet und Handy, auch iPad und Huawei):**
+**[mesutfilmeak34-hub.github.io/weekly-planner](https://mesutfilmeak34-hub.github.io/weekly-planner/)**
+
+1. Den Link öffnen.
+2. Im Browser-Menü „Zum Startbildschirm hinzufügen“ oder „App installieren“ wählen. Auf dem iPad: Teilen und dann „Zum Home-Bildschirm“.
+3. Danach startet der Planer wie eine App über das Symbol.
+
+**Als Android-App:**
+**[WeeklyPlanner.apk herunterladen](https://github.com/mesutfilmeak34-hub/weekly-planner/releases/latest/download/WeeklyPlanner.apk)**
+
+1. Den Link am Tablet oder Handy antippen.
+2. Die heruntergeladene Datei öffnen.
+3. Fragt Android nach „unbekannten Apps“: für den Browser erlauben und zurückgehen.
+4. Auf „Installieren“ tippen. Meldet sich Play Protect, unter „Weitere Details“ auf „Trotzdem installieren“ tippen.
+
+Huawei-Tablets mit HarmonyOS NEXT können keine Android-Apps installieren. Dort einfach den Browser-Link nehmen.
+
+## Was drin ist
+
+- Umschlag in altem Braun, Jahresübersicht für zwei Jahre
+- Offizielle Feiertage der Türkei, auch Ramadan- und Opferfest
+- Jahresziele, besondere Tage, Listen für Bücher, Filme und Orte
+- Für jeden Monat eine Monatsseite mit Zielen, ein Monatskalender und Wochenseiten mit jedem Tag
+- Sechs Wassergläser pro Tag zum Abhaken
+- Gepunktete Notizseiten, so viele du willst
+- Bewegtes Wetterbild über jeder Seite, passend zur Jahreszeit, das Wetter ist wählbar
+- Umblättern wie in einem echten Buch
+- 8 Farben für den ganzen Planer, dazu Hell und Dunkel
+- Läuft für jedes Jahr
+
+![Jahr mit Wetterbild](bilder/jahr-mit-wetterbild.jpg)
+
+![Farben](bilder/farben.jpg)
+
+## Wo die Einträge liegen
+
+Alles bleibt auf dem Gerät, auf dem du schreibst. Es gibt keine Anmeldung und keine Werbung. Browser und App speichern getrennt: Was du in der App schreibst, siehst du nicht im Browser.
