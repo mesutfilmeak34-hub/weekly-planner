@@ -31,10 +31,12 @@ Huawei-Tablets mit HarmonyOS NEXT können keine Android-Apps installieren. Dort 
 - Für jeden Monat eine Monatsseite mit Zielen, ein Monatskalender und Wochenseiten mit jedem Tag
 - Sechs Wassergläser pro Tag zum Abhaken
 - Gepunktete Notizseiten, so viele du willst
-- Vor jedem Monat ein Cover nach Wahl: über 430 Vorschläge in 30 Gruppen (auch Winterbilder, Notizbuch-Einbände, Leder, Berge und Malerei), ein eigenes Foto oder ohne Cover weiter
+- Vor jedem Monat ein Cover nach Wahl: über 430 Vorschläge in 30 Gruppen, sortiert nach Natur, Kunst & Malerei, Muster & Formen, Farben, Notizbücher und Alltag, ein eigenes Foto oder ohne Cover weiter
 - Seitenschmuck rund um die Seiten für Frühling, Sommer, Herbst und Winter, im Winter mit leuchtender Lichterkette
 - Bewegtes Wetterbild über jeder Seite, passend zur Jahreszeit, das Wetter ist wählbar
 - Umblättern wie in einem echten Buch
+- Flüssiges Schreiben mit dem Stift: die Hand darf aufliegen, Radierer-Ende und Stiftknopf radieren
+- Bewegung lässt sich in den Einstellungen an- und ausschalten
 - 8 Farben für den ganzen Planer, dazu Hell und Dunkel
 - Läuft für jedes Jahr
 
