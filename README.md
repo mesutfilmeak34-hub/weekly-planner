@@ -37,6 +37,8 @@ Huawei-Tablets mit HarmonyOS NEXT können keine Android-Apps installieren. Dort 
 - Umblättern wie in einem echten Buch
 - Flüssiges Schreiben mit dem Stift: die Hand darf aufliegen, Radierer-Ende und Stiftknopf radieren
 - Ruhige Stiftlinie: sie folgt genau dem Stift, nichts wird vorausgeraten, und auch lange Striche bleiben flüssig
+- Stift-Test in den Einstellungen: zeigt, ob der Stift erkannt wird, wie viele Bilder pro Sekunde ankommen und ob es beim Schreiben ruckelt
+- Die App bittet das Tablet um seine höchste Bildrate (zum Beispiel 144 statt 60 Bilder pro Sekunde)
 - Bewegung lässt sich in den Einstellungen an- und ausschalten
 - Schnelles, flüssiges Umblättern: wer mehrmals tippt, sieht mehrere Blätter gleichzeitig fliegen
 - Auch im Hochformat dreht sich die Seite beim Blättern an der Kante um wie in einem Buch
