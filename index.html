@@ -75,20 +75,18 @@ svg{display:block}
 .nv button{width:46px;height:46px;border-radius:50%;background:var(--olive);color:var(--gold2);font-size:26px;line-height:1}
 
 /* Buch */
-.book{padding:8px max(10px,1.5vw) 130px;--rw:30px}
+.book{position:relative;z-index:0;padding:8px max(10px,1.5vw) 130px;--rw:30px}
 .spread{position:relative;display:flex;justify-content:center;align-items:flex-start}
-.spread.flipping{perspective:2600px}
-.fx{position:absolute;top:0;z-index:4;pointer-events:none}
-.leaf{position:absolute;top:0;z-index:8;pointer-events:none;transform-style:preserve-3d;will-change:transform}
-.leaf>.sheet{position:absolute;left:0;top:0;-webkit-backface-visibility:hidden;backface-visibility:hidden}
-.leaf>.bk{transform:rotateY(180deg)}
+.spread.old{position:absolute;pointer-events:none}
+.sheet.fr,.sheet.bk{-webkit-backface-visibility:hidden;backface-visibility:hidden;will-change:transform}
+.sheet.bk .ink{pointer-events:none}
 .shade,.cast{position:absolute;inset:0;z-index:4;pointer-events:none;opacity:0}
 .shade{background:linear-gradient(90deg,rgba(28,20,4,.5),rgba(28,20,4,.12) 70%,rgba(28,20,4,.3))}
 .shade.rev{background:linear-gradient(270deg,rgba(28,20,4,.5),rgba(28,20,4,.12) 70%,rgba(28,20,4,.3))}
 .cast{background:linear-gradient(90deg,rgba(28,20,4,.35),rgba(28,20,4,0) 60%)}
 .cast.rev{background:linear-gradient(270deg,rgba(28,20,4,.35),rgba(28,20,4,0) 60%)}
 .book.st .spread{flex-direction:column;align-items:center;gap:20px}
-.sheet{position:relative;flex:none;width:var(--pw);height:var(--ph);background:var(--paper) var(--age);overflow:hidden;box-shadow:0 1px 2px rgba(0,0,0,.08),0 16px 34px -16px rgba(50,38,12,.45)}
+.sheet{position:relative;z-index:0;flex:none;width:var(--pw);height:var(--ph);background:var(--paper) var(--age);overflow:hidden;box-shadow:0 1px 2px rgba(0,0,0,.08),0 16px 34px -16px rgba(50,38,12,.45)}
 .sheet.lf{border-radius:10px 2px 2px 10px}
 .sheet.rt{border-radius:2px 10px 10px 2px}
 .sheet.one{border-radius:3px 12px 12px 3px}
@@ -804,13 +802,17 @@ const SC=(()=>{
  function resize(){const w=cv.clientWidth||1,h=cv.clientHeight||1;dpr=Math.min(window.devicePixelRatio||1,[1,1.5,2][q]);if(w*h*dpr*dpr>2.6e6)dpr=Math.sqrt(2.6e6/(w*h));
   W=w;Hh=h;const cw=Math.round(w*dpr),ch=Math.round(h*dpr);if(cv.width!==cw||cv.height!==ch){cv.width=cw;cv.height=ch}
   s=Math.max(w/1200,h/H);ox=(w-1200*s)/2;oy=h-H*s;vx0=-ox/s;vx1=(w-ox)/s;vy0=-oy/s;vw=(vx1-vx0)/1200;draw()}
+ let pn=0,fiE=16.7,odd=false;
  function loop(now){raf=0;if(!inView||document.hidden||RM||!S)return;raf=requestAnimationFrame(loop);
+  /* Bildschirme mit 120 oder 144 Hz: das Wetter malt jedes zweite Bild (60 oder 72 je Sekunde, gleichmäßig) */
+  if(pn&&now>pn){const fi=now-pn;if(fi<50)fiE=fiE*.92+fi*.08}pn=now;
+  if(fiE<10.5){odd=!odd;if(odd)return}
   if(!last){last=now;return}let dt=(now-last)/1000;if(q===0&&dt<.029)return;last=now;if(dt>.1)dt=.1;
   if(stroke)return;
   const c0=performance.now();sim(dt);draw();const c=performance.now()-c0;
   costE=costE*.96+c*.04;intE=intE*.96+Math.min(dt*1000,100)*.04;
   if(q>0&&(costE>8||intE>40)){if(++slowN>150){q--;slowN=0;costE=3;intE=16;resize()}}else if(slowN>0)slowN--}
- function start(){if(!raf&&!RM&&inView&&!document.hidden&&S){last=0;raf=requestAnimationFrame(loop)}}
+ function start(){if(!raf&&!RM&&inView&&!document.hidden&&S){last=0;pn=0;raf=requestAnimationFrame(loop)}}
  const pick=w=>{const o=WX[w];return{cover:o.cover,dark:o.dark,wind:o.wind,rain:o.rain,snow:o.snow,fog:o.fog,storm:o.storm}};
  function set(m,w){if(!WX[w])w=WDEF[m];if(W<=1)resize();
   if(m!==mo){mo=m;S=build(m);wk=w;Object.assign(T,pick(w));Object.assign(E,T);sim(0);reset()}
@@ -996,7 +998,7 @@ const idbPut=(k,v)=>idbDo('readwrite',s=>{s.put(v,k)}),idbGet=k=>idbDo('readonly
 let asP=null;
 const assetsNs=()=>asP||(asP=window.claude&&typeof window.claude.use==='function'?Promise.race([Promise.resolve(window.claude.use('assets')).catch(()=>null),new Promise(r=>setTimeout(()=>r(null),8000))]):Promise.resolve(null));
 const OWNU={};
-function fillOwn(){$$('img[data-cl],img[data-ca]',book).forEach(async im=>{const l=im.dataset.cl,a=im.dataset.ca;
+function fillOwn(r){$$('img[data-cl],img[data-ca]',r||book).forEach(async im=>{const l=im.dataset.cl,a=im.dataset.ca;
  const miss=()=>{const x=im.parentNode&&im.parentNode.querySelector('.mcv-miss');if(x)x.hidden=false};
  if(l){let u=OWNU[l];if(!u){const b=await idbGet(l);if(b&&b.size){u=OWNU[l]=URL.createObjectURL(b)}}if(u){im.src=u;return}}
  if(a){im.onerror=miss;im.src='/_blob/'+encodeURIComponent(a);return}
@@ -1046,13 +1048,21 @@ const sdU=(id,k,s)=>SDU[id+k]||(SDU[id+k]='url(&quot;data:image/svg+xml;charset=
 function sdOpts(){const c=cfg(),cur=c.sd==null?'auto':c.sd,D0=sdData();
  return Object.keys(SDN).filter(k=>!k||k==='auto'||D0[k]).map(k=>{const id=k==='auto'?SEA[M]:k,dd=D0[id];
   return '<button data-sd="'+k+'" class="'+(k===cur?'on':'')+'" aria-pressed="'+(k===cur)+'">'+(k&&dd&&dd.knoten?'<i style="background-image:'+sdU(id,'k',dd.knoten)+'"></i>':'<i></i>')+SDN[k]+'</button>'}).join('')}
-function placeDeco(){$$(':scope>.spread>.dk',book).forEach(x=>x.remove());
- const d=sdNow();book.classList.toggle('deco',!!d);if(!d)return;
- const sp=book.querySelector(':scope>.spread');if(!sp)return;const sh=$$(':scope>.sheet',sp);if(!sh.length||!LPW)return;
+let DKK='',DKG='';const DKC=new Map();
+function placeDeco(){const d=sdNow();if(book.classList.contains('deco')!==!!d)book.classList.toggle('deco',!!d);
+ const sp=book.querySelector(':scope>.spread'),sh=sp?$$(':scope>.sheet',sp):[];
+ const g=[LPW,LBW,book.classList.contains('st')].join('|'),key=d&&sh.length&&LPW?[d.id,g,sh.length].join('|'):'';
+ if(g!==DKG){DKG=g;for(const w of DKC.values())w.remove();DKC.clear()}
+ if(key===DKK&&(!key||DKC.has(key)))return;DKK=key;
+ for(const[k,w]of DKC)if(k!==key&&!w.hidden)w.hidden=true;
+ if(!key)return;
+ const have=DKC.get(key);if(have&&have.parentNode===book){have.hidden=false;return}if(have)DKC.delete(key);
+ if(DKC.size>=4){const[k0,w0]=DKC.entries().next().value;w0.remove();DKC.delete(k0)}
+ const X0=sp.offsetLeft,Y0=sp.offsetTop;
  const st=book.classList.contains('st'),s=LPW/600,last=sh[sh.length-1];
- const boxes=st?sh.map(x=>[x.offsetLeft,x.offsetTop,x.offsetWidth,x.offsetHeight]):[[sh[0].offsetLeft,sh[0].offsetTop,last.offsetLeft+last.offsetWidth-sh[0].offsetLeft,sh[0].offsetHeight]];
+ const boxes=st?sh.map(x=>[X0+x.offsetLeft,Y0+x.offsetTop,x.offsetWidth,x.offsetHeight]):[[X0+sh[0].offsetLeft,Y0+sh[0].offsetTop,last.offsetLeft+last.offsetWidth-sh[0].offsetLeft,sh[0].offsetHeight]];
  const LI=d.lichter||{},lt=(x,y,z)=>{const w=26*s*(z||1),del=(Math.random()*2.8).toFixed(2),dur=(2.2+Math.random()*1.6).toFixed(2);return `<i class="lt" style="left:${x-w/2}px;top:${y-w/2}px;width:${w}px;height:${w}px;animation-delay:-${del}s;animation-duration:${dur}s"></i>`};
- let out='';const sr=sp.getBoundingClientRect(),vw=document.documentElement.clientWidth;
+ let out='';const sr=book.getBoundingClientRect(),vw=document.documentElement.clientWidth;
  for(const[l,t,w,h]of boxes){const n=Math.max(1,Math.round(w/(260*s))),tw=w/n,k=tw/300,th=70*k,y0=-30*s,ks=Math.min(80*k,95*s),es=150*s,ex=-Math.min(46*s,Math.max(0,Math.min(sr.left+l,vw-sr.left-l-w)-3)),ey=-38*s;
   let H=`<div class="dk-top" style="background-image:${sdU(d.id,'t',d.top)};background-size:${tw}px ${th}px;height:${th}px;top:${y0}px"></div>`;
   for(let i=0;i<n;i++)for(const[x,y]of(LI.top||[]))H+=lt(i*tw+x*k,y0+y*k);
@@ -1062,7 +1072,7 @@ function placeDeco(){$$(':scope>.spread>.dk',book).forEach(x=>x.remove());
   if(d.ecke){H+=`<div class="dk-e" style="left:${ex}px;bottom:${ey}px;width:${es}px;height:${es}px;background-image:${sdU(d.id,'e',d.ecke)}"></div><div class="dk-e r" style="right:${ex}px;bottom:${ey}px;width:${es}px;height:${es}px;background-image:${sdU(d.id,'e',d.ecke)}"></div>`;
    for(const[x,y]of(LI.ecke||[])){const py=h-ey-es+y*es/200;H+=lt(ex+x*es/200,py,.85)+lt(w-ex-x*es/200,py,.85)}}
   out+=`<div class="dk" style="left:${l}px;top:${t}px;width:${w}px;height:${h}px">${H}</div>`}
- sp.insertAdjacentHTML('beforeend',out)}
+ const w=document.createElement('div');w.className='dkw';w.innerHTML=out;book.appendChild(w);DKC.set(key,w)}
 
 /* ---------- Bausteine ---------- */
 const book=$('#book');
@@ -1148,53 +1158,94 @@ function pageDef(S,pid){const y=V.Y;
 
 /* ---------- Anzeige ---------- */
 let DEFS=[],LPW=0;
-function renderAll(dir,keep){renderTop();renderHero();renderTabs();renderBook(dir,keep)}
+let RK='';
+function renderAll(dir,keep){const k=V.Y+'|'+V.s;if(!dir||k!==RK){RK=k;renderTop();renderHero()}renderTabs();renderBook(dir,keep)}
 function renderTop(){
  $('#yL').textContent=V.Y;
  $('#months').innerHTML=`<button class="y${V.s==='y'?' on':''}" data-s="y">Jahr</button>`+MS.map((s,i)=>`<button data-s="${i}" class="${i===V.s?'on':''}" aria-label="${MN[i]}">${s}</button>`).join('');
  const on=$('#months .on');if(on&&on.scrollIntoView)on.scrollIntoView({block:'nearest',inline:'nearest'})}
 function renderHero(){const yr=V.s==='y';if(yr)M=today().getMonth();applyTheme();
- SC.set(M,wxKey());renderWx();if(book.firstElementChild)placeDeco();$('#mName').textContent=yr?'JAHR':up(MN[M]);$('#mYear').textContent=V.Y}
-function renderTabs(){const L=spreads();
- $('#tabs').innerHTML=L.map((t,i)=>`<button data-i="${i}" class="${i===V.p?'on':''}">${esc(t.lab)}${t.sub?`<small>${esc(t.sub)}</small>`:''}</button>`).join('')+(V.s==='y'?'':(cvOf(V.Y,V.s)==='kein'?'<button class="add" data-i="c">+ Cover</button>':'')+'<button class="add" data-i="+">+ Notizseiten</button>');
- const on=$('#tabs .on');if(on&&on.scrollIntoView)on.scrollIntoView({block:'nearest',inline:'nearest'})}
+ SC.set(M,wxKey());renderWx();$('#mName').textContent=yr?'JAHR':up(MN[M]);$('#mYear').textContent=V.Y}
+let TH='';
+function renderTabs(){const L=spreads(),tb=$('#tabs');
+ const x=L.map((t,i)=>`<button data-i="${i}">${esc(t.lab)}${t.sub?`<small>${esc(t.sub)}</small>`:''}</button>`).join('')+(V.s==='y'?'':(cvOf(V.Y,V.s)==='kein'?'<button class="add" data-i="c">+ Cover</button>':'')+'<button class="add" data-i="+">+ Notizseiten</button>');
+ if(x!==TH){TH=x;tb.innerHTML=x}
+ let on=null;for(const b of tb.children){const y=b.dataset.i===String(V.p);if(y)on=b;if(b.classList.contains('on')!==y)b.classList.toggle('on',y)}
+ if(on&&on.scrollIntoView)on.scrollIntoView({block:'nearest',inline:'nearest'})}
+/* Beim Blättern bleibt die alte Doppelseite einfach liegen (darüber, ohne Klicks) und die neue kommt darunter.
+   Gedreht werden nur die beiden Seiten des Blattes selbst. Nichts wird kopiert oder umgehängt, darum geht es schnell.
+   Wird schnell weitergeblättert, fliegen mehrere Blätter gleichzeitig wie in einem echten Buch. */
+let FS=null,SLD=null;
 function renderBook(dir,keep){const y0=scrollY,two=!book.classList.contains('st');
- const oL=book.querySelector(':scope>.spread>.sheet.lf'),oR=book.querySelector(':scope>.spread>.sheet.rt');
- inkOff();const L=spreads(),S=L[V.p];if(!S)return;
- const one=S.pages.length===1;DEFS=S.pages.map(pid=>pageDef(S,pid));
+ inkOff();const L=spreads(),S=L[V.p];if(!S){flipEnd();return}
+ const one=S.pages.length===1,dk=!!sdNow();if(book.classList.contains('deco')!==dk)book.classList.toggle('deco',dk);
+ layout(true,true);
+ /* Maße der alten Doppelseite lesen, bevor sich etwas ändert: so muss der Browser nichts doppelt ausrechnen */
+ const osp=book.querySelector(':scope>.spread:not(.old)'),gL=osp&&osp.querySelector(':scope>.sheet.lf'),gR=osp&&osp.querySelector(':scope>.sheet.rt');
+ const G=gL&&gR?{x:osp.offsetLeft,y:osp.offsetTop,w:osp.offsetWidth,lx:gL.offsetLeft,rx:gR.offsetLeft,pw:gL.offsetWidth}:null;
+ const fl=!!(dir&&G&&two&&!one&&!book.classList.contains('st')&&!still()&&book.animate);
+ if(FS&&(!fl||FS.dir!==dir))flipEnd();
+ DEFS=S.pages.map(pid=>pageDef(S,pid));
  let h=`<div class="spread${one?' single':''}">`;
  DEFS.forEach((P,i)=>{if(one)h+=`<div class="rings">${RING.repeat(16)}</div>`;
   h+=`<div class="sheet ${one?'one':i?'rt':'lf'}${P.cover?' cover':''}${P.sh?' '+P.sh:''}"><div class="pg pg-${P.cls}">${P.html}</div>${P.ink?'<canvas class="ink" aria-hidden="true"></canvas>':''}</div>`;
   if(i===0&&!one)h+=`<div class="rings">${RING.repeat(16)}</div>`});
- book.innerHTML=h+'</div>';fillOwn();
- layout(true);inkOn();updTools();
+ const tmp=document.createElement('div');tmp.innerHTML=h+'</div>';const sp=tmp.firstElementChild;
+ if(fl){const ae=document.activeElement;if(ae&&ae!==document.body&&osp.contains(ae)&&ae.blur)ae.blur();osp.classList.add('old');osp.style.cssText=`left:${G.x}px;top:${G.y}px;width:${G.w}px`;book.insertBefore(sp,book.firstChild)}
+ else if(osp)osp.replaceWith(sp);else{book.textContent='';book.append(sp)}
+ fillOwn(sp);inkOn(sp);updTools(1);placeDeco();
  if(keep)scrollTo(0,y0);
  if(!dir||still()||!book.animate)return;
- const sp=book.firstElementChild,nL=sp.querySelector(':scope>.sheet.lf'),nR=sp.querySelector(':scope>.sheet.rt');
- if(two&&!book.classList.contains('st')&&oL&&oR&&nL&&nR)flip(sp,dir,oL,oR,nL,nR);
- else book.animate([{opacity:0,transform:`translateX(${dir>0?34:-34}px)`},{opacity:1,transform:'none'}],{duration:280,easing:'cubic-bezier(.2,.7,.2,1)'})}
-/* Umblättern wie im Buch: die alte Seite dreht sich an der Spirale um */
-function cloneSheet(s){const c=s.cloneNode(true),a=s.querySelectorAll('canvas'),b=c.querySelectorAll('canvas');
- a.forEach((cv,i)=>{try{b[i].getContext('2d').drawImage(cv,0,0)}catch(e){}});return c}
-function flip(sp,dir,oL,oR,nL,nR){const fw=dir>0,pw=nL.offsetWidth,ph=nL.offsetHeight,g=nR.offsetLeft-nL.offsetLeft-pw;
- const fx=document.createElement('div');fx.className='fx';fx.style.left=(fw?nL:nR).offsetLeft+'px';fx.appendChild(fw?oL:oR);
- const leaf=document.createElement('div');leaf.className='leaf';
- leaf.style.cssText=`left:${(fw?nR:nL).offsetLeft}px;width:${pw}px;height:${ph}px;transform-origin:${fw?-g/2:pw+g/2}px 50%`;
- const front=fw?oR:oL,back=cloneSheet(fw?nL:nR);front.classList.add('fr');back.classList.add('bk');
- for(const[f,r]of[[front,!fw],[back,fw]]){const sh=document.createElement('i');sh.className='shade'+(r?' rev':'');f.appendChild(sh)}
- const cast=document.createElement('i');cast.className='cast'+(fw?'':' rev');(fw?nR:nL).appendChild(cast);
- leaf.append(front,back);sp.append(fx,leaf);sp.classList.add('flipping');
- const T=760,E='cubic-bezier(.45,.05,.22,1)';
- const an=leaf.animate([{transform:'rotateY(0deg)'},{transform:`rotateY(${fw?-180:180}deg)`}],{duration:T,easing:E});
- front.lastChild.animate([{opacity:0},{opacity:.55}],{duration:T*.5,easing:'ease-in',fill:'forwards'});
- back.lastChild.animate([{opacity:.55},{opacity:0}],{duration:T*.5,delay:T*.5,easing:'ease-out',fill:'both'});
- cast.animate([{opacity:0},{opacity:.7,offset:.35},{opacity:0}],{duration:T*.6,easing:'ease-out',fill:'forwards'});
- const end=()=>{fx.remove();leaf.remove();cast.remove();sp.classList.remove('flipping')};an.onfinish=end;an.oncancel=end;setTimeout(end,T+250)}
-function layout(force){const cs=book.clientWidth-parseFloat(getComputedStyle(book).paddingLeft)*2,vw=innerWidth,vh=innerHeight;
+ if(fl)flip(dir,osp,sp,G);
+ else{const a=SLD&&SLD.playState==='running';if(SLD)try{SLD.cancel()}catch(e){}
+  SLD=book.animate([{opacity:a?.6:0,transform:`translateX(${dir>0?34:-34}px)`},{opacity:1,transform:'none'}],{duration:a?200:260,easing:'cubic-bezier(.2,.7,.2,1)'})}}
+/* Umblättern wie im Buch: das Blatt dreht sich an der Spirale um. Vorderseite ist die alte Seite,
+   Rückseite die neue; beide drehen sich gleich schnell um dieselbe Achse und sehen so aus wie ein Blatt. */
+function flip(dir,osp,sp,G){const fw=dir>0,pw=G.pw,g=G.rx-G.lx-pw;
+ const q=s=>[s.querySelector(':scope>.sheet.lf'),s.querySelector(':scope>.sheet.rt')],[oL,oR]=q(osp),[nL,nR]=q(sp);
+ if(!oL||!oR||!nL||!nR){osp.remove();return}
+ let f=FS;if(!f)f=FS={dir,items:[],tmp:[],old:[],faces:[],to:0};
+ f.old.push(osp);
+ const k=f.items.length,front=fw?oR:oL,back=fw?nL:nR,under=fw?nR:nL;
+ front.classList.add('fr');back.classList.add('bk');f.faces.push(back);
+ front.style.zIndex=40-Math.min(k,20);back.style.zIndex=10+Math.min(k,20);
+ front.style.transformOrigin=(fw?-g/2:pw+g/2)+'px 50%';back.style.transformOrigin=(fw?pw+g/2:-g/2)+'px 50%';
+ const sh=[];for(const[x,r]of[[front,!fw],[back,fw]]){const i=document.createElement('i');i.className='shade'+(r?' rev':'');x.appendChild(i);sh.push(i);f.tmp.push(i)}
+ const cast=document.createElement('i');cast.className='cast'+(fw?'':' rev');under.appendChild(cast);f.tmp.push(cast);
+ /* Blätter, die noch fliegen, machen Platz: sie werden schneller; mehr als drei in der Luft gibt es nicht */
+ const run=f.items.filter(x=>!x.done);
+ for(const x of run)for(const an of x.an)try{an.updatePlaybackRate(Math.min(3,(an.playbackRate||1)*1.6))}catch(e){}
+ if(run.length>=3)for(const an of run[0].an)try{an.finish()}catch(e){}
+ const T=run.length?430:560,EZ='cubic-bezier(.3,.1,.25,1)',P='perspective(2600px) ';
+ /* Drehung und Deckkraft in einem Ablauf: genau bei 90 Grad (Blatt steht hochkant) wechselt die sichtbare Seite.
+    So scheint auch nichts von der Rückseite durch, nicht einmal die Stiftzeichnung. */
+ const K=(a,b,c,o)=>[{transform:P+`rotateY(${a}deg)`,opacity:o,offset:0},{transform:P+`rotateY(${b}deg)`,opacity:o,offset:.5},{transform:P+`rotateY(${b}deg)`,opacity:1-o,offset:.5},{transform:P+`rotateY(${c}deg)`,opacity:1-o,offset:1}];
+ const an=[front.animate(K(0,fw?-90:90,fw?-180:180,1),{duration:T,easing:EZ,fill:'forwards'}),
+  back.animate(K(fw?180:-180,fw?90:-90,0,0),{duration:T,easing:EZ,fill:'forwards'}),
+  sh[0].animate([{opacity:0},{opacity:.55}],{duration:T*.5,easing:'ease-in',fill:'forwards'}),
+  sh[1].animate([{opacity:.55},{opacity:0}],{duration:T*.5,delay:T*.5,easing:'ease-out',fill:'both'}),
+  cast.animate([{opacity:0},{opacity:.7,offset:.35},{opacity:0}],{duration:T*.6,easing:'ease-out',fill:'forwards'})];
+ const it={an,done:false};f.items.push(it);
+ an[0].onfinish=()=>{it.done=true;if(FS!==f)return;if(f.items.every(x=>x.done)){flipEnd();return}
+  /* wer lange am Stück blättert: verdeckte, fertige Doppelseiten gleich wegräumen, damit das Buch leicht bleibt */
+  for(let i=0;i<f.old.length;i++){const s=f.old[i];if(s.isConnected&&f.items[i].done&&(i===0||f.items[i-1].done))s.remove()}};
+ clearTimeout(f.to);f.to=setTimeout(()=>{if(FS===f)flipEnd()},T+700)}
+/* alle Blätter sind gelandet (oder es wird sofort etwas anderes gebraucht): alte Doppelseiten weg, Rest aufräumen */
+function flipEnd(){const f=FS;if(!f)return;FS=null;clearTimeout(f.to);
+ for(const it of f.items)for(const an of it.an)try{an.cancel()}catch(e){}
+ for(const s of f.old)s.remove();
+ for(const x of f.tmp)x.remove();
+ for(const x of f.faces){x.classList.remove('fr','bk');x.style.zIndex='';x.style.transformOrigin=''}}
+let LBW=0,LPH=0;
+function layout(force,pre){const bw=book.clientWidth,cs=bw-parseFloat(getComputedStyle(book).paddingLeft)*2,vw=innerWidth,vh=innerHeight;
  const sp=vw>=860&&vw>=vh*1.1;let pw=sp?Math.min((cs-12)/2,700):Math.min(cs,720);pw=Math.max(240,Math.floor(pw));
- if(!force&&pw===LPW&&book.classList.contains('st')===!sp)return;
- book.classList.toggle('st',!sp);const st=book.style;st.setProperty('--pw',pw+'px');st.setProperty('--ph',Math.round(pw*848/600)+'px');st.setProperty('--s',pw/600);
- LPW=pw;PGS.forEach(sizeP);placeDeco()}
+ const ch=pw!==LPW||book.classList.contains('st')===sp;
+ if(!force&&!ch)return;
+ if(ch)flipEnd();
+ LBW=bw;if(book.classList.contains('st')===sp)book.classList.toggle('st',!sp);
+ if(pw!==LPW){const st=book.style;st.setProperty('--pw',pw+'px');st.setProperty('--ph',Math.round(pw*848/600)+'px');st.setProperty('--s',pw/600)}
+ LPW=pw;LPH=Math.round(pw*848/600);
+ if(pre)return;PGS.forEach(p=>sizeP(p));placeDeco()}
 if(window.ResizeObserver)new ResizeObserver(()=>layout()).observe(book);else addEventListener('resize',()=>layout());
 
 /* ---------- Schreiben mit Stift ---------- */
@@ -1210,8 +1261,10 @@ function line(x,s){const p=s.p;if(!p||p.length<2)return;const hl=s.c===4;
  else{for(let i=2;i<p.length-2;i+=2)x.quadraticCurveTo(p[i],p[i+1],(p[i]+p[i+2])/2,(p[i+1]+p[i+3])/2);x.lineTo(p[p.length-2],p[p.length-1])}
  x.stroke();x.globalAlpha=1}
 const idoc=p=>{const o=D(p.k,p.m);if(!Array.isArray(o.s))o.s=[];return o};
-function base(p){clr(p.bc,p.bx);for(const s of idoc(p).s)line(p.bx,s)}
-function frame(p){clr(p.cv,p.cx);p.cx.save();p.cx.setTransform(1,0,0,1,0,0);p.cx.drawImage(p.bc,0,0);p.cx.restore();p.lr=null;if(stroke&&sp===p&&!stroke.er)line(p.cx,stroke)}
+function base(p){if(!p.bok)return;clr(p.bc,p.bx);for(const s of idoc(p).s)line(p.bx,s)}
+function frame(p){if(!p.on)return;clr(p.cv,p.cx);
+ if(p.bok){p.cx.save();p.cx.setTransform(1,0,0,1,0,0);p.cx.drawImage(p.bc,0,0);p.cx.restore()}else for(const s of idoc(p).s)line(p.cx,s);
+ p.lr=null;if(stroke&&sp===p&&!stroke.er)line(p.cx,stroke)}
 /* Beim Schreiben wird nur das kleine Stück neu gemalt, in dem sich der Stift bewegt. So bleibt es auch auf vollen Seiten flüssig. */
 function patch(p,r){if(!r)return;const W=p.cv.width,H=p.cv.height,k=W/1000;
  const X=Math.max(0,Math.floor(r[0]*k)),Y=Math.max(0,Math.floor(r[1]*k)),X2=Math.min(W,Math.ceil(r[2]*k)),Y2=Math.min(H,Math.ceil(r[3]*k));if(X2<=X||Y2<=Y)return;
@@ -1224,10 +1277,19 @@ function live(p){const s=stroke;if(!s||sp!==p||s.er||!sbb){frame(p);return}
  if(spq){t={c:s.c,w:s.w,p:s.p.concat(spq)};const q=padB([spq[0],spq[1],spq[0],spq[1]],d);r[0]=Math.min(r[0],q[0]);r[1]=Math.min(r[1],q[1]);r[2]=Math.max(r[2],q[2]);r[3]=Math.max(r[3],q[3])}
  patch(p,uni(p.lr,r));line(p.cx,t);p.lr=r}
 function req(p){need.add(p);if(!iraf)iraf=requestAnimationFrame(()=>{iraf=0;const l=[...need];need.clear();for(const q of l)live(q)})}
-function sizeP(p){const w=p.el.clientWidth,h=p.el.clientHeight;if(!w||!h)return;
+/* Eine leere Seite bekommt erst eine Zeichenfläche, wenn der Stift sie braucht. Das spart beim Blättern viel Arbeit. */
+function sizeP(p,all){const w=LPW,h=LPH;if(!w||!h)return;
+ if(!p.on&&!all&&!idoc(p).s.length)return;
  let r=Math.min(window.devicePixelRatio||1,2);r=Math.min(r,Math.sqrt(4.5e6/(w*h)));
- const W=Math.round(w*r),H=Math.round(h*r);if(p.cv.width!==W||p.cv.height!==H){p.cv.width=p.bc.width=W;p.cv.height=p.bc.height=H}
- const s=W/1000;p.cx.setTransform(s,0,0,s,0,0);p.bx.setTransform(s,0,0,s,0,0);base(p);frame(p)}
+ const W=Math.round(w*r),H=Math.round(h*r),s=W/1000;
+ if(p.cv.width!==W||p.cv.height!==H){p.cv.width=W;p.cv.height=H}
+ p.cx.setTransform(s,0,0,s,0,0);p.on=true;
+ if(p.bok||all){if(p.bc.width!==W||p.bc.height!==H){p.bc.width=W;p.bc.height=H}p.bx.setTransform(s,0,0,s,0,0);p.bok=true;base(p)}
+ frame(p)}
+let ilT=0;const idle=f=>window.requestIdleCallback?requestIdleCallback(f,{timeout:500}):setTimeout(f,60);
+function inkLater(){clearTimeout(ilT);if(UI.mode!=='pen')return;
+ ilT=setTimeout(function run(){if(FS){ilT=setTimeout(run,150);return}const ps=PGS;
+  idle(()=>{if(ps===PGS&&UI.mode==='pen'&&!FS)for(const p of ps)if(!p.bok)sizeP(p,1)})},120)}
 function pos(b,e){const s=1000/b.width;return[Math.round((e.clientX-b.left)*s),Math.round((e.clientY-b.top)*s)]}
 const avgY=()=>{let s=0,n=0;for(const q of ptrs.values())if(q.t==='touch'){s+=q.y;n++}return n?s/n:null};
 function erase(p,x,y){const ink=idoc(p).s;let hit=false;
@@ -1247,6 +1309,7 @@ function dropStroke(){if(stroke&&stroke.er){commit();return}const q=sp;stroke=nu
 function bindP(p){const cv=p.cv;
  cv.addEventListener('pointerdown',e=>{
   if(UI.mode!=='pen')return;
+  if(!p.bok)sizeP(p,1);
   const pen=e.pointerType==='pen';
   if(pen){penAt=performance.now();if(!penSeen){penSeen=true;UI.ps=1;LS.s('ui',UI)}}
   ptrs.set(e.pointerId,{t:e.pointerType,y:e.clientY});
@@ -1283,18 +1346,20 @@ function bindP(p){const cv=p.cv;
  const upF=e=>{if(e.pointerType==='pen')penAt=performance.now();ptrs.delete(e.pointerId);if(e.pointerId===sid&&stroke)commit();panY=avgY()};
  cv.addEventListener('pointerup',upF);cv.addEventListener('pointercancel',upF);
 }
-function inkOn(){PGS=[];$$('.sheet',book).forEach((el,i)=>{const cv=el.querySelector('canvas.ink'),P=DEFS[i];if(!cv||!P||!P.ink)return;
- const p={k:P.ink.k,m:P.ink.m,el,cv,cx:cv.getContext('2d'),bc:document.createElement('canvas')};p.bx=p.bc.getContext('2d');bindP(p);PGS.push(p);sizeP(p)})}
+function inkOn(sp){PGS=[];$$(':scope>.sheet',sp).forEach((el,i)=>{const cv=el.querySelector('canvas.ink'),P=DEFS[i];if(!cv||!P||!P.ink)return;
+ const p={k:P.ink.k,m:P.ink.m,el,cv,cx:cv.getContext('2d'),bc:document.createElement('canvas'),on:false,bok:false};p.bx=p.bc.getContext('2d');bindP(p);PGS.push(p);sizeP(p)});
+ inkLater()}
 function inkOff(){inkNow();PGS=[];stroke=null;sid=null;sp=null;sbb=null;spq=null;undo=[];ptrs.clear();panY=null}
-function updTools(){const tl=$('#tools'),pen=UI.mode==='pen';
+let TSZ=0;
+function updTools(q){const tl=$('#tools'),pen=UI.mode==='pen';
  tl.classList.toggle('pen',pen);$('#tType').classList.toggle('on',!pen);$('#tPen').classList.toggle('on',pen);
  tl.querySelectorAll('.sw').forEach(b=>b.classList.toggle('on',!eraser&&+b.dataset.c===UI.color));
  $('#tEr').classList.toggle('on',eraser);
- $('#tSize').innerHTML=`<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="${UI.size>1?6:3}" fill="currentColor"/></svg>`;
- $('#tSize').setAttribute('aria-label',UI.size>1?'Strich dick':'Strich dünn');
+ if(TSZ!==UI.size){TSZ=UI.size;$('#tSize').innerHTML=`<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="${UI.size>1?6:3}" fill="currentColor"/></svg>`;
+  $('#tSize').setAttribute('aria-label',UI.size>1?'Strich dick':'Strich dünn')}
  const S=spreads()[V.p],np=V.s==='y'?0:+(D(MK(V.Y,V.s),SM(V.Y,V.s)).np||0),del=!!(S&&S.xn&&S.xn===np);
  $('#tDel').hidden=$('#tDelSep').hidden=!del;
- PGS.forEach(p=>p.cv.classList.toggle('live',pen));LS.s('ui',UI)}
+ PGS.forEach(p=>p.cv.classList.toggle('live',pen));if(!q){LS.s('ui',UI);inkLater()}}
 
 /* ---------- kleine Helfer ---------- */
 let tt=0;function toast(m){const t=$('#toast');t.textContent=m;t.hidden=false;clearTimeout(tt);tt=setTimeout(()=>{t.hidden=true},3400)}
@@ -1307,10 +1372,12 @@ function ask(title,body,ok,danger){return new Promise(res=>{const d=$('#dlg');$(
 
 /* ---------- Blättern ---------- */
 function todayView(){const t=today(),th=addD(mon0(t),3),y=th.getFullYear(),m=th.getMonth(),i=weeks(y,m).findIndex(d=>ymd(d)===ymd(mon0(t)));return{Y:y,s:m,p:po(y,m)+2+Math.max(0,i)}}
+let gT=0;
 function go(v,dir){const L=spreads(v);if(v.p==='last'||v.p>=L.length)v.p=L.length-1;if(v.p<0)v.p=0;
+ const top=book.offsetTop-$('.tabs').offsetHeight,sy=scrollY;
  V=v;if(V.s!=='y')M=V.s;renderAll(dir||0);
- const top=book.offsetTop-$('.tabs').offsetHeight;if(scrollY>top)scrollTo(0,top);
- watch();LS.s('view',{V,at:Date.now()})}
+ if(sy>top)scrollTo(0,top);
+ LS.s('view',{V,at:Date.now()});clearTimeout(gT);gT=setTimeout(watch,300)}
 function stepSpread(n){const L=spreads(),p=V.p+n;
  if(p>=0&&p<L.length)return go({Y:V.Y,s:V.s,p},n);
  if(n>0){if(V.s==='y')go({Y:V.Y,s:0,p:0},1);else if(V.s<11)go({Y:V.Y,s:V.s+1,p:0},1);else go({Y:V.Y+1,s:'y',p:0},1)}
