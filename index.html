@@ -101,6 +101,7 @@ svg{display:block}
 .book.st .rings{display:none}
 .pg{position:absolute;left:0;top:0;width:600px;height:848px;transform:scale(var(--s));transform-origin:0 0;padding:36px 40px 32px;color:var(--pt);font-family:var(--sans);display:flex;flex-direction:column}
 .ink{position:absolute;left:0;top:0;width:100%;height:100%;z-index:3;pointer-events:none;touch-action:none}
+.ink.lv{pointer-events:none!important}
 .ink.live{pointer-events:auto;cursor:crosshair}
 
 /* Bausteine der Seiten */
@@ -808,7 +809,7 @@ const SC=(()=>{
   if(pn&&now>pn){const fi=now-pn;if(fi<50)fiE=fiE*.92+fi*.08}pn=now;
   if(fiE<10.5){odd=!odd;if(odd)return}
   if(!last){last=now;return}let dt=(now-last)/1000;if(q===0&&dt<.029)return;last=now;if(dt>.1)dt=.1;
-  if(stroke)return;
+  if(stroke||performance.now()-penAt<700)return;
   const c0=performance.now();sim(dt);draw();const c=performance.now()-c0;
   costE=costE*.96+c*.04;intE=intE*.96+Math.min(dt*1000,100)*.04;
   if(q>0&&(costE>8||intE>40)){if(++slowN>150){q--;slowN=0;costE=3;intE=16;resize()}}else if(slowN>0)slowN--}
@@ -1287,7 +1288,7 @@ if(window.ResizeObserver)new ResizeObserver(()=>layout()).observe(book);else add
 /* ---------- Schreiben mit Stift ---------- */
 const UI=Object.assign({mode:'type',color:0,size:1},LS.g('ui')||{});
 let INK0='#2b3346';const INKC=['#2b3346','#2463d6','#d6334a','#1f9256','#f5c400'];
-let PGS=[],stroke=null,sid=null,sp=null,undo=[],eraser=false,penSeen=!!UI.ps,panY=null,iraf=0,sbb=null,spq=null,penAt=0;
+let PGS=[],stroke=null,sid=null,sp=null,undo=[],eraser=false,penSeen=!!UI.ps,panY=null,iraf=0,sbb=null,penAt=0;
 const ptrs=new Map(),need=new Set();
 function clr(c,x){x.save();x.setTransform(1,0,0,1,0,0);x.clearRect(0,0,c.width,c.height);x.restore()}
 const LW=s=>s.c===4?(s.w>1?30:20):(s.w>1?5.5:2.8);
@@ -1300,7 +1301,7 @@ const idoc=p=>{const o=D(p.k,p.m);if(!Array.isArray(o.s))o.s=[];return o};
 function base(p){if(!p.bok)return;clr(p.bc,p.bx);for(const s of idoc(p).s)line(p.bx,s)}
 function frame(p){if(!p.on)return;clr(p.cv,p.cx);
  if(p.bok){p.cx.save();p.cx.setTransform(1,0,0,1,0,0);p.cx.drawImage(p.bc,0,0);p.cx.restore()}else for(const s of idoc(p).s)line(p.cx,s);
- p.lr=null;if(stroke&&sp===p&&!stroke.er)line(p.cx,stroke)}
+ p.lr=null}
 /* Beim Schreiben wird nur das kleine Stück neu gemalt, in dem sich der Stift bewegt. So bleibt es auch auf vollen Seiten flüssig. */
 function patch(p,r){if(!r)return;const W=p.cv.width,H=p.cv.height,k=W/1000;
  const X=Math.max(0,Math.floor(r[0]*k)),Y=Math.max(0,Math.floor(r[1]*k)),X2=Math.min(W,Math.ceil(r[2]*k)),Y2=Math.min(H,Math.ceil(r[3]*k));if(X2<=X||Y2<=Y)return;
@@ -1308,10 +1309,35 @@ function patch(p,r){if(!r)return;const W=p.cv.width,H=p.cv.height,k=W/1000;
 const uni=(a,b)=>!a?b:!b?a:[Math.min(a[0],b[0]),Math.min(a[1],b[1]),Math.max(a[2],b[2]),Math.max(a[3],b[3])];
 const padB=(b,d)=>b&&[b[0]-d,b[1]-d,b[2]+d,b[3]+d];
 function grow(b,x,y){if(x<b[0])b[0]=x;if(y<b[1])b[1]=y;if(x>b[2])b[2]=x;if(y>b[3])b[3]=y}
-function live(p){const s=stroke;if(!s||sp!==p||s.er||!sbb){frame(p);return}
- const d=LW(s)/2+4,r=padB(sbb,d);let t=s;
- if(spq){t={c:s.c,w:s.w,p:s.p.concat(spq)};const q=padB([spq[0],spq[1],spq[0],spq[1]],d);r[0]=Math.min(r[0],q[0]);r[1]=Math.min(r[1],q[1]);r[2]=Math.max(r[2],q[2]);r[3]=Math.max(r[3],q[3])}
- patch(p,uni(p.lr,r));line(p.cx,t);p.lr=r}
+function live(p){const s=stroke;if(!s||sp!==p||s.er||!sbb){frame(p);return}drawLive(p,s)}
+/* Der laufende Strich liegt auf einer eigenen Folie (LV) über der Seite. Fertige Stücke kommen genau einmal in einen
+   Puffer (SB) und ändern sich danach nicht mehr. Je Bild wird nur die Spitze zwischen dem letzten fertigen Stück
+   und dem Stift neu gemalt: gleich wenig Arbeit, egal wie lang der Strich schon ist. Nichts wird vorausgeraten. */
+let LV=null,LX=null,SB=null,SX=null,LDN=0,LTB=null,LUSE=null;
+function lvBox(x,b,k){if(!b)return;const W=x.canvas.width,H=x.canvas.height,X=Math.max(0,Math.floor(b[0]*k)),Y=Math.max(0,Math.floor(b[1]*k)),X2=Math.min(W,Math.ceil(b[2]*k)),Y2=Math.min(H,Math.ceil(b[3]*k));return X2>X&&Y2>Y?[X,Y,X2-X,Y2-Y]:null}
+function lvOn(p,s){if(!LV){LV=document.createElement('canvas');LV.className='ink lv';LV.setAttribute('aria-hidden','true');LX=LV.getContext('2d');SB=document.createElement('canvas');SX=SB.getContext('2d')}
+ const W=p.cv.width,H=p.cv.height,k=W/1000;
+ if(LV.width!==W||LV.height!==H){LV.width=W;LV.height=H;SB.width=W;SB.height=H;LUSE=null}else lvClear();
+ if(LV.parentNode!==p.el)p.el.appendChild(LV);
+ for(const x of[LX,SX]){x.setTransform(k,0,0,k,0,0);x.globalAlpha=1;x.lineCap='round';x.lineJoin='round';x.lineWidth=LW(s);x.strokeStyle=s.c?(INKC[s.c]||INK0):INK0}
+ LV.style.opacity=s.c===4?'.38':'';LDN=0;LTB=null}
+function lvClear(){if(!LV||!LUSE)return;const k=LV.width/1000,r=lvBox(LX,padB(LUSE,40),k);LUSE=null;if(!r)return;
+ for(const x of[LX,SX]){x.save();x.setTransform(1,0,0,1,0,0);x.clearRect(r[0],r[1],r[2],r[3]);x.restore()}}
+function drawLive(p,s){if(!LV||LV.width!==p.cv.width||LV.height!==p.cv.height||LV.parentNode!==p.el)lvOn(p,s);
+ const q=s.p,n=q.length>>1,k=LV.width/1000;let nb=null;
+ /* 1) Stücke, die sich nicht mehr ändern (es kam schon ein Punkt danach), einmal in den Puffer */
+ const last=n-2;
+ if(n>=3&&LDN<last){let i=LDN+1;const sx=i===1?q[0]:(q[2*i-2]+q[2*i])/2,sy=i===1?q[1]:(q[2*i-1]+q[2*i+1])/2;
+  SX.beginPath();SX.moveTo(sx,sy);nb=[sx,sy,sx,sy];
+  for(;i<=last;i++){const ex=(q[2*i]+q[2*i+2])/2,ey=(q[2*i+1]+q[2*i+3])/2;SX.quadraticCurveTo(q[2*i],q[2*i+1],ex,ey);grow(nb,q[2*i],q[2*i+1]);grow(nb,ex,ey)}
+  SX.stroke();LDN=last}
+ /* 2) die Spitze: vom Ende des letzten fertigen Stücks bis genau zum Stift */
+ let t;if(n<3)t=[q[0],q[1],q[2*n-2]+.2,q[2*n-1]+.2];else{const i=n-2;t=[(q[2*i]+q[2*i+2])/2,(q[2*i+1]+q[2*i+3])/2,q[2*n-2],q[2*n-1]]}
+ const tb=[Math.min(t[0],t[2]),Math.min(t[1],t[3]),Math.max(t[0],t[2]),Math.max(t[1],t[3])];
+ const d=LW(s)/2+3,r=lvBox(LX,padB(uni(uni(LTB,nb),tb),d),k);
+ if(r){LX.save();LX.setTransform(1,0,0,1,0,0);LX.clearRect(r[0],r[1],r[2],r[3]);LX.drawImage(SB,r[0],r[1],r[2],r[3],r[0],r[1],r[2],r[3]);LX.restore()}
+ LX.beginPath();LX.moveTo(t[0],t[1]);LX.lineTo(t[2],t[3]);LX.stroke();
+ LTB=tb;LUSE=uni(LUSE,uni(nb,tb))}
 function req(p){need.add(p);if(!iraf)iraf=requestAnimationFrame(()=>{iraf=0;const l=[...need];need.clear();for(const q of l)live(q)})}
 /* Eine leere Seite bekommt erst eine Zeichenfläche, wenn der Stift sie braucht. Das spart beim Blättern viel Arbeit. */
 function sizeP(p,all){const w=LPW,h=LPH;if(!w||!h)return;
@@ -1335,13 +1361,17 @@ function erase(p,x,y){const ink=idoc(p).s;let hit=false;
 let inkT=0;const inkK=new Set();
 function saveInk(k){const o=C[k];if(o){o.t=Date.now();dirty.add(k)}inkK.add(k);clearTimeout(inkT);inkT=setTimeout(inkNow,450)}
 function inkNow(){clearTimeout(inkT);inkT=0;if(!inkK.size)return;const l=[...inkK];inkK.clear();for(const k of l)save(k)}
-function commit(){const s=stroke,p=sp,bb=sbb;stroke=null;sid=null;sp=null;sbb=null;spq=null;if(!p)return;need.delete(p);
+function commit(){const s=stroke,p=sp,bb=sbb;if(p&&s&&!s.er&&bb)drawLive(p,s);stroke=null;sid=null;sp=null;sbb=null;if(!p){lvClear();return}need.delete(p);
  if(s.er){if(s.removed.length){undo.push({k:p.k,t:'e',l:s.removed});saveInk(p.k)}return}
  delete s.touch;const o=idoc(p);o.s.push(s);undo.push({k:p.k,t:'a',s});
  const add=JSON.stringify(s).length+1;if(p.sz==null)p.sz=JSON.stringify(o).length;else p.sz+=add;
- if(p.sz>240000&&(p.sz=JSON.stringify(o).length)>240000){o.s.pop();undo.pop();p.sz=null;frame(p);toast('Auf dieser Seite ist kein Platz mehr für Zeichnungen.');return}
- line(p.bx,s);patch(p,uni(p.lr,padB(bb,LW(s)/2+4)));p.lr=null;saveInk(p.k)}
-function dropStroke(){if(stroke&&stroke.er){commit();return}const q=sp;stroke=null;sid=null;sp=null;sbb=null;spq=null;if(q)frame(q)}
+ if(p.sz>240000&&(p.sz=JSON.stringify(o).length)>240000){o.s.pop();undo.pop();p.sz=null;lvClear();toast('Auf dieser Seite ist kein Platz mehr für Zeichnungen.');return}
+ /* fertiger Strich in die Seite, Folie leeren: beides im selben Bild, es flackert nichts */
+ const r=LV&&lvBox(LX,padB(bb,LW(s)/2+4),LV.width/1000);
+ if(r&&LV.width===p.cv.width&&LV.height===p.cv.height&&LV.parentNode===p.el){for(const x of[p.bx,p.cx]){x.save();x.setTransform(1,0,0,1,0,0);x.globalAlpha=s.c===4?.38:1;x.drawImage(LV,r[0],r[1],r[2],r[3],r[0],r[1],r[2],r[3]);x.restore()}}
+ else{line(p.bx,s);line(p.cx,s)}
+ lvClear();saveInk(p.k)}
+function dropStroke(){if(stroke&&stroke.er){commit();return}const q=sp;stroke=null;sid=null;sp=null;sbb=null;if(q)need.delete(q);lvClear()}
 function bindP(p){const cv=p.cv;
  cv.addEventListener('pointerdown',e=>{
   if(UI.mode!=='pen')return;
@@ -1357,7 +1387,7 @@ function bindP(p){const cv=p.cv;
   e.preventDefault();sid=e.pointerId;sp=p;p.lr=null;const[x,y]=pos(cv.getBoundingClientRect(),e);
   /* Radierer-Ende oder Knopf am Stift: radiert, solange gedrückt */
   if(eraser||(pen&&(e.buttons&34))){stroke={er:true,removed:[],touch:e.pointerType==='touch'};erase(p,x,y);return}
-  stroke={c:UI.color,w:UI.size,p:[x,y],touch:e.pointerType==='touch'};sbb=[x,y,x,y];spq=null;req(p);
+  stroke={c:UI.color,w:UI.size,p:[x,y],touch:e.pointerType==='touch'};sbb=[x,y,x,y];lvOn(p,stroke);req(p);
  });
  cv.addEventListener('pointermove',e=>{
   if(e.pointerType==='pen')penAt=performance.now();
@@ -1372,11 +1402,6 @@ function bindP(p){const cv=p.cv;
   for(const ev of (list.length?list:[e])){const[x,y]=pos(b,ev);if(stroke.er){erase(p,x,y);continue}
    const q=stroke.p,lx=q[q.length-2],ly=q[q.length-1];if(Math.abs(x-lx)+Math.abs(y-ly)>=2){q.push(x,y);grow(sbb,x,y)}}
   if(stroke.er)return;
-  /* ein kleines Stück vorausmalen, wohin der Stift gleich kommt: fühlt sich direkter an */
-  spq=null;
-  if(e.pointerType==='pen'&&e.getPredictedEvents){const pr=e.getPredictedEvents();
-   if(pr.length){const[x,y]=pos(b,pr[pr.length-1]),q=stroke.p,lx=q[q.length-2],ly=q[q.length-1],dx=x-lx,dy=y-ly,d=Math.hypot(dx,dy);
-    if(d>=2){const m=Math.min(1,26/d);spq=[Math.round(lx+dx*m),Math.round(ly+dy*m)]}}}
   req(p);
  });
  const upF=e=>{if(e.pointerType==='pen')penAt=performance.now();ptrs.delete(e.pointerId);if(e.pointerId===sid&&stroke)commit();panY=avgY()};
@@ -1385,7 +1410,7 @@ function bindP(p){const cv=p.cv;
 function inkOn(sp){PGS=[];$$(':scope>.sheet',sp).forEach((el,i)=>{const cv=el.querySelector('canvas.ink'),P=DEFS[i];if(!cv||!P||!P.ink)return;
  const p={k:P.ink.k,m:P.ink.m,el,cv,cx:cv.getContext('2d'),bc:document.createElement('canvas'),on:false,bok:false};p.bx=p.bc.getContext('2d');bindP(p);PGS.push(p);sizeP(p)});
  inkLater()}
-function inkOff(){inkNow();PGS=[];stroke=null;sid=null;sp=null;sbb=null;spq=null;undo=[];ptrs.clear();panY=null}
+function inkOff(){inkNow();PGS=[];stroke=null;sid=null;sp=null;sbb=null;undo=[];ptrs.clear();panY=null;lvClear()}
 let TSZ=0;
 function updTools(q){const tl=$('#tools'),pen=UI.mode==='pen';
  tl.classList.toggle('pen',pen);$('#tType').classList.toggle('on',!pen);$('#tPen').classList.toggle('on',pen);
