@@ -38,6 +38,7 @@ Huawei-Tablets mit HarmonyOS NEXT können keine Android-Apps installieren. Dort 
 - Flüssiges Schreiben mit dem Stift: die Hand darf aufliegen, Radierer-Ende und Stiftknopf radieren
 - Bewegung lässt sich in den Einstellungen an- und ausschalten
 - Schnelles, flüssiges Umblättern: wer mehrmals tippt, sieht mehrere Blätter gleichzeitig fliegen
+- Auch im Hochformat dreht sich die Seite beim Blättern an der Kante um wie in einem Buch
 - 8 Farben für den ganzen Planer, dazu Hell und Dunkel
 - Läuft für jedes Jahr
 
